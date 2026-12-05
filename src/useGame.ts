@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as Haptics from 'expo-haptics';
 import { ensurePermission, loadAll, shuffle, sizeOf, deleteForever, isScreenshot } from './media';
 import { load, save, touchStreak, defaultProfile, type Media, type Profile } from './store';
@@ -6,6 +6,9 @@ import { COMBO_WINDOW_MS, checkAchievements, emptySession, levelOf, xpGain, type
 
 type Phase = 'loading' | 'denied' | 'ready';
 type HistoryItem = { media: Media; decision: 'keep' | 'trash'; gained: number; prevCombo: number };
+
+// Cuántos elementos de la cola se miden por adelantado
+const PREFETCH = 4;
 
 export function useGame() {
   const [phase, setPhase] = useState<Phase>('loading');
@@ -18,9 +21,13 @@ export function useGame() {
   const [combo, setCombo] = useState(0);
   const [levelUp, setLevelUp] = useState<number | null>(null);
   const [newAchievements, setNewAchievements] = useState<Achievement[]>([]);
+  // tamaños en bytes por id; se llenan en segundo plano, aunque ya se haya decidido
+  const [sizes, setSizes] = useState<Map<string, number>>(new Map());
   const lastAt = useRef(0);
   const history = useRef<HistoryItem[]>([]);
   const ready = useRef(false);
+  const allMedia = useRef<Map<string, Media>>(new Map());
+  const measuring = useRef<Set<string>>(new Set());
 
   // carga inicial
   const init = useCallback(async () => {
@@ -30,9 +37,16 @@ export function useGame() {
     const saved = await load();
     const p = touchStreak(saved.profile);
     const all = await loadAll(setLoaded);
-    const decided = new Set([...saved.kept, ...saved.trash.map((t) => t.id)]);
-    setKept(saved.kept);
-    setTrash(saved.trash);
+    allMedia.current = new Map(all.map((m) => [m.id, m]));
+    // lo que se borró fuera de KIOKU ya no existe: se quita de la papelera y de lo guardado
+    const trashNow = saved.trash.filter((t) => allMedia.current.has(t.id));
+    const keptNow = saved.kept.filter((id) => allMedia.current.has(id));
+    const decided = new Set([...keptNow, ...trashNow.map((t) => t.id)]);
+    const known = new Map<string, number>();
+    for (const t of trashNow) if (t.size !== undefined) known.set(t.id, t.size);
+    setSizes(known);
+    setKept(keptNow);
+    setTrash(trashNow);
     setProfile(p);
     setSession(emptySession(p.xp));
     setQueue(shuffle(all.filter((m) => !decided.has(m.id))));
@@ -44,27 +58,32 @@ export function useGame() {
     init();
   }, [init]);
 
-  // persistir
+  // persistir (la papelera se guarda con su tamaño para no volver a medirla)
   useEffect(() => {
-    if (ready.current) save({ kept, trash, profile });
-  }, [kept, trash, profile]);
+    if (!ready.current) return;
+    save({ kept, trash: trash.map((t) => ({ ...t, size: sizes.get(t.id) ?? t.size })), profile });
+  }, [kept, trash, profile, sizes]);
 
-  // tamaño del elemento actual y del siguiente
-  useEffect(() => {
-    const targets = queue.slice(0, 2).filter((m) => m.size === undefined);
-    if (!targets.length) return;
-    let alive = true;
-    Promise.all(targets.map(async (m) => [m.id, await sizeOf(m)] as const)).then((pairs) => {
-      if (!alive) return;
-      const map = new Map(pairs);
-      setQueue((q) => q.map((m) => (map.has(m.id) ? { ...m, size: map.get(m.id)! } : m)));
+  // medir lo que viene en la cola y todo lo que esté en la papelera sin tamaño
+  const measure = useCallback((items: Media[]) => {
+    const todo = items.filter((m) => !measuring.current.has(m.id));
+    if (!todo.length) return;
+    todo.forEach((m) => measuring.current.add(m.id));
+    Promise.all(todo.map(async (m) => [m.id, await sizeOf(m)] as const)).then((pairs) => {
+      setSizes((prev) => {
+        const next = new Map(prev);
+        for (const [id, sz] of pairs) next.set(id, sz);
+        return next;
+      });
     });
-    return () => {
-      alive = false;
-    };
-  }, [queue]);
+  }, []);
 
-  const current = queue[0];
+  useEffect(() => {
+    measure([...queue.slice(0, PREFETCH), ...trash].filter((m) => !sizes.has(m.id)));
+  }, [queue, trash, sizes, measure]);
+
+  const withSize = useCallback((m: Media | undefined) => (m ? { ...m, size: sizes.get(m.id) ?? m.size } : m), [sizes]);
+  const sizeOfId = useCallback((m: Media) => sizes.get(m.id) ?? m.size ?? 0, [sizes]);
 
   const decide = useCallback(
     (decision: 'keep' | 'trash') => {
@@ -97,7 +116,7 @@ export function useGame() {
         reviewed: s.reviewed + 1,
         kept: s.kept + (decision === 'keep' ? 1 : 0),
         trashed: s.trashed + (decision === 'trash' ? 1 : 0),
-        bytesTrashed: s.bytesTrashed + (decision === 'trash' ? m.size ?? 0 : 0),
+        trashedIds: decision === 'trash' ? [...s.trashedIds, m.id] : s.trashedIds,
         screenshotsTrashed: s.screenshotsTrashed + (decision === 'trash' && isScreenshot(m) ? 1 : 0),
         bestCombo: Math.max(s.bestCombo, nextCombo),
         xpGained: s.xpGained + gained,
@@ -122,7 +141,7 @@ export function useGame() {
       reviewed: Math.max(0, s.reviewed - 1),
       kept: s.kept - (decision === 'keep' ? 1 : 0),
       trashed: s.trashed - (decision === 'trash' ? 1 : 0),
-      bytesTrashed: Math.max(0, s.bytesTrashed - (decision === 'trash' ? m.size ?? 0 : 0)),
+      trashedIds: s.trashedIds.filter((id) => id !== m.id),
       screenshotsTrashed: Math.max(0, s.screenshotsTrashed - (decision === 'trash' && isScreenshot(m) ? 1 : 0)),
       xpGained: Math.max(0, s.xpGained - gained),
     }));
@@ -156,24 +175,43 @@ export function useGame() {
   /** Borra de verdad. Android muestra su diálogo; si el usuario cancela, no pasa nada. */
   const emptyTrash = useCallback(async () => {
     if (!trash.length) return false;
+    // medir lo que falte antes de borrar: después el archivo ya no existe
+    const missing = trash.filter((t) => !sizes.has(t.id) && t.size === undefined);
+    const extra = new Map(await Promise.all(missing.map(async (m) => [m.id, await sizeOf(m)] as const)));
     const ok = await deleteForever(trash.map((t) => t.id));
     if (ok) {
-      const freed = trash.reduce((a, t) => a + (t.size ?? 0), 0);
+      const freed = trash.reduce((a, t) => a + (extra.get(t.id) ?? sizes.get(t.id) ?? t.size ?? 0), 0);
       const ids = new Set(trash.map((t) => t.id));
       history.current = history.current.filter((h) => !ids.has(h.media.id));
+      ids.forEach((id) => allMedia.current.delete(id));
       setTrash([]);
       setProfile((p) => ({ ...p, bytesFreed: p.bytesFreed + freed }));
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     }
     return ok;
-  }, [trash]);
+  }, [trash, sizes]);
+
+  /** Lo guardado vuelve a la revisión (no se pierde XP ni logros). */
+  const resetKept = useCallback(() => {
+    const back = kept.map((id) => allMedia.current.get(id)).filter((m): m is Media => !!m);
+    setKept([]);
+    history.current = history.current.filter((h) => h.decision !== 'keep');
+    setQueue((q) => [...(q.length ? [q[0]] : []), ...shuffle([...q.slice(1), ...back])]);
+  }, [kept]);
+
+  // la sesión que ven las pantallas, con los MB calculados con los tamaños ya conocidos
+  const sessionView = useMemo(() => {
+    const byId = new Map(trash.map((t) => [t.id, t]));
+    const bytesTrashed = session.trashedIds.reduce((a, id) => a + (sizes.get(id) ?? byId.get(id)?.size ?? 0), 0);
+    return { ...session, bytesTrashed };
+  }, [session, sizes, trash]);
 
   const finishSession = useCallback(() => {
-    const got = checkAchievements(session, { reviewed: profile.totalReviewed, bytesFreed: profile.bytesFreed }, profile.achievements);
+    const got = checkAchievements(sessionView, { reviewed: profile.totalReviewed, bytesFreed: profile.bytesFreed }, profile.achievements);
     setNewAchievements(got);
     if (got.length) setProfile((p) => ({ ...p, achievements: [...p.achievements, ...got.map((a) => a.id)] }));
     setCombo(0);
-  }, [session, profile]);
+  }, [sessionView, profile]);
 
   const newSession = useCallback(() => {
     setSession(emptySession(profile.xp));
@@ -187,10 +225,11 @@ export function useGame() {
 
   return {
     phase, loaded, init,
-    current, next: queue[1], remaining: queue.length, keptCount: kept.length,
-    trash, profile, session, combo, levelUp, newAchievements,
+    current: withSize(queue[0]), next: queue[1], remaining: queue.length, keptCount: kept.length,
+    trash, trashBytes: trash.reduce((a, t) => a + sizeOfId(t), 0), trashMeasuring: trash.some((t) => !sizes.has(t.id) && t.size === undefined),
+    profile, session: sessionView, combo, levelUp, newAchievements,
     decide, undo, canUndo: history.current.length > 0,
-    restore, restoreAll, emptyTrash, finishSession, newSession, setSpeed, toggleSound,
+    restore, restoreAll, emptyTrash, resetKept, finishSession, newSession, setSpeed, toggleSound,
   };
 }
 

@@ -54,8 +54,29 @@ export async function deleteForever(ids: string[]): Promise<boolean> {
   try {
     return await MediaLibrary.deleteAssetsAsync(ids);
   } catch {
-    return false;
+    // puede fallar si algo ya se borró desde otra app: se reintenta solo con lo que sigue existiendo
+    const alive = await stillExisting(ids);
+    if (alive.length === ids.length) return false;
+    if (!alive.length) return true;
+    try {
+      return await MediaLibrary.deleteAssetsAsync(alive);
+    } catch {
+      return false;
+    }
   }
+}
+
+async function stillExisting(ids: string[]): Promise<string[]> {
+  const checks = await Promise.all(
+    ids.map(async (id) => {
+      try {
+        return (await MediaLibrary.getAssetInfoAsync(id)) ? id : null;
+      } catch {
+        return null;
+      }
+    }),
+  );
+  return checks.filter((id): id is string => id !== null);
 }
 
 export function shuffle<T>(arr: T[]): T[] {

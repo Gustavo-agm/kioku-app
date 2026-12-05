@@ -5,13 +5,13 @@ import type { Game } from '../useGame';
 import { C, F, glow } from '../theme';
 import { fmtMB, levelOf, levelProgress } from '../game';
 import SwipeCard, { type SwipeCardHandle } from '../components/SwipeCard';
-import { IconCheck, IconMute, IconSound, IconTrash, IconUndo, IconX } from '../components/Icons';
+import { IconCheck, IconMute, IconSound, IconTrash, IconUndo, IconUser, IconX } from '../components/Icons';
 
 const SPEEDS = [1, 1.5, 2, 3, 4];
 
-type Props = { game: Game; onOpenTrash: () => void; onFinish: () => void };
+type Props = { game: Game; onOpenTrash: () => void; onOpenProfile: () => void; onFinish: () => void };
 
-export default function PlayScreen({ game, onOpenTrash, onFinish }: Props) {
+export default function PlayScreen({ game, onOpenTrash, onOpenProfile, onFinish }: Props) {
   const card = useRef<SwipeCardHandle>(null);
   const { current, profile, session, combo } = game;
   const level = levelOf(profile.xp);
@@ -25,14 +25,19 @@ export default function PlayScreen({ game, onOpenTrash, onFinish }: Props) {
           <Text style={s.logo}>KIOKU</Text>
           <Text style={{ color: C.magenta, fontSize: 13 }}>記憶</Text>
         </View>
-        <Pressable
-          onPress={game.undo}
-          disabled={!game.canUndo}
-          accessibilityLabel="Deshacer última decisión"
-          style={[s.iconBtn, !game.canUndo && { opacity: 0.35 }]}
-        >
-          <IconUndo color={C.sub} size={20} />
-        </Pressable>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Pressable
+            onPress={game.undo}
+            disabled={!game.canUndo}
+            accessibilityLabel="Deshacer última decisión"
+            style={[s.iconBtn, !game.canUndo && { opacity: 0.35 }]}
+          >
+            <IconUndo color={C.sub} size={20} />
+          </Pressable>
+          <Pressable onPress={onOpenProfile} accessibilityLabel="Abrir perfil y logros" style={s.iconBtn}>
+            <IconUser color={C.sub} size={20} />
+          </Pressable>
+        </View>
       </View>
 
       {/* HUD */}

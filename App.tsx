@@ -12,8 +12,9 @@ import { C, F } from './src/theme';
 import PlayScreen from './src/screens/PlayScreen';
 import TrashScreen from './src/screens/TrashScreen';
 import EndScreen from './src/screens/EndScreen';
+import ProfileScreen from './src/screens/ProfileScreen';
 
-type Screen = 'play' | 'trash' | 'end';
+type Screen = 'play' | 'trash' | 'end' | 'profile';
 
 export default function App() {
   const [fontsLoaded] = useFonts({ ChakraPetch_700Bold, IBMPlexMono_400Regular, IBMPlexMono_500Medium });
@@ -56,6 +57,7 @@ function Main() {
     );
   }
 
+  if (screen === 'profile') return <ProfileScreen game={game} onBack={() => setScreen('play')} />;
   if (screen === 'trash') return <TrashScreen game={game} onBack={() => setScreen('play')} />;
   if (screen === 'end')
     return (
@@ -75,6 +77,7 @@ function Main() {
     <PlayScreen
       game={game}
       onOpenTrash={() => setScreen('trash')}
+      onOpenProfile={() => setScreen('profile')}
       onFinish={() => {
         game.finishSession();
         setScreen('end');

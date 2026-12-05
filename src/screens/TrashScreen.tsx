@@ -12,7 +12,7 @@ export default function TrashScreen({ game, onBack }: Props) {
   const { width } = useWindowDimensions();
   const [busy, setBusy] = useState(false);
   const tile = (width - 32 - 16) / 3;
-  const total = game.trash.reduce((a, t) => a + (t.size ?? 0), 0);
+  const total = game.trashBytes;
 
   const empty = async () => {
     setBusy(true);
@@ -36,7 +36,7 @@ export default function TrashScreen({ game, onBack }: Props) {
           <Text style={s.statLabel}>elementos</Text>
         </View>
         <View style={s.stat}>
-          <Text style={s.statBig}>{fmtMB(total)}</Text>
+          <Text style={s.statBig}>{fmtMB(total)}{game.trashMeasuring ? '…' : ''}</Text>
           <Text style={s.statLabel}>por liberar</Text>
         </View>
       </View>

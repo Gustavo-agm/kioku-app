@@ -29,7 +29,7 @@ npx expo start                                              # luego abre la app 
 - `src/media.ts`: acceso a la galería (leer, tamaño, borrar)
 - `src/store.ts`: guardado local (lo ya guardado, papelera, progreso)
 - `src/game.ts`: reglas (niveles, rangos, logros)
-- `src/screens/`: Revisar, Papelera, Fin de partida
+- `src/screens/`: Revisar, Papelera, Perfil (logros y volver a revisar lo guardado), Fin de partida
 - `src/components/`: tarjeta deslizable, reproductor de video, íconos
 
 ## Reglas del juego
@@ -38,3 +38,4 @@ npx expo start                                              # luego abre la app 
 - Nivel cada 300 XP; el rango cambia cada 2 niveles
 - Racha: días seguidos jugando
 - Nada se borra hasta que vacías la papelera, y Android pide confirmación
+- Lo guardado no vuelve a salir, salvo que en Perfil elijas "Volver a revisar lo guardado"

@@ -23,7 +23,7 @@ export type SessionStats = {
   reviewed: number;
   kept: number;
   trashed: number;
-  bytesTrashed: number;
+  trashedIds: string[]; // los MB se calculan con estos ids cuando ya se conoce el tamaño
   screenshotsTrashed: number;
   bestCombo: number;
   xpGained: number;
@@ -34,7 +34,7 @@ export const emptySession = (xp: number): SessionStats => ({
   reviewed: 0,
   kept: 0,
   trashed: 0,
-  bytesTrashed: 0,
+  trashedIds: [],
   screenshotsTrashed: 0,
   bestCombo: 0,
   xpGained: 0,
@@ -45,17 +45,20 @@ export type Achievement = { id: string; label: string };
 
 export type Totals = { reviewed: number; bytesFreed: number };
 
-export function checkAchievements(s: SessionStats, totals: Totals, unlocked: string[]): Achievement[] {
-  const all: (Achievement & { ok: boolean })[] = [
-    { id: 'first50', label: 'Primeras 50 decisiones', ok: totals.reviewed >= 50 },
-    { id: 'rev1000', label: '1,000 revisadas', ok: totals.reviewed >= 1000 },
-    { id: 'combo20', label: 'Combo ×20', ok: s.bestCombo >= 20 },
-    { id: 'combo50', label: 'Combo ×50', ok: s.bestCombo >= 50 },
-    { id: 'shots10', label: 'Cazador de capturas', ok: s.screenshotsTrashed >= 10 },
-    { id: 'mb400', label: '400 MB en una partida', ok: s.bytesTrashed >= 400 * 1024 * 1024 },
-    { id: 'gb1', label: '1 GB liberado', ok: totals.bytesFreed >= 1024 * 1024 * 1024 },
-  ];
-  return all.filter((a) => a.ok && !unlocked.includes(a.id)).map(({ id, label }) => ({ id, label }));
+type SessionView = SessionStats & { bytesTrashed: number };
+
+export const ACHIEVEMENTS: (Achievement & { ok: (s: SessionView, t: Totals) => boolean })[] = [
+  { id: 'first50', label: 'Primeras 50 decisiones', ok: (_, t) => t.reviewed >= 50 },
+  { id: 'rev1000', label: '1,000 revisadas', ok: (_, t) => t.reviewed >= 1000 },
+  { id: 'combo20', label: 'Combo ×20', ok: (s) => s.bestCombo >= 20 },
+  { id: 'combo50', label: 'Combo ×50', ok: (s) => s.bestCombo >= 50 },
+  { id: 'shots10', label: 'Cazador de capturas', ok: (s) => s.screenshotsTrashed >= 10 },
+  { id: 'mb400', label: '400 MB en una partida', ok: (s) => s.bytesTrashed >= 400 * 1024 * 1024 },
+  { id: 'gb1', label: '1 GB liberado', ok: (_, t) => t.bytesFreed >= 1024 * 1024 * 1024 },
+];
+
+export function checkAchievements(s: SessionView, totals: Totals, unlocked: string[]): Achievement[] {
+  return ACHIEVEMENTS.filter((a) => a.ok(s, totals) && !unlocked.includes(a.id)).map(({ id, label }) => ({ id, label }));
 }
 
 export const fmtMB = (bytes: number) => {
