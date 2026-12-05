@@ -1,25 +1,44 @@
 {
   "expo": {
-    "name": "kioku-app",
-    "slug": "kioku-app",
+    "name": "KIOKU",
+    "slug": "kioku",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": true
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#07060B",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.gustavoagm.kioku"
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      "expo-video",
+      "expo-image",
+      "expo-font",
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "KIOKU necesita ver tus fotos y videos para que decidas cuáles guardar o borrar.",
+          "savePhotosPermission": "KIOKU necesita permiso para borrar los elementos que envíes a la papelera.",
+          "isAccessMediaLocationEnabled": false,
+          "granularPermissions": [
+            "photo",
+            "video"
+          ]
+        }
+      ]
+    ],
+    "backgroundColor": "#07060B"
   }
 }
