@@ -2,6 +2,7 @@
   "expo": {
     "name": "KIOKU",
     "slug": "kioku",
+    "owner": "gustavogard1",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -17,7 +18,14 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.gustavoagm.kioku"
+      "package": "com.gustavoagm.kioku",
+      "permissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -39,6 +47,11 @@
         }
       ]
     ],
-    "backgroundColor": "#07060B"
+    "backgroundColor": "#07060B",
+    "extra": {
+      "eas": {
+        "projectId": "71aab09a-e3a4-453a-90a7-f3da392b5b1a"
+      }
+    }
   }
 }
