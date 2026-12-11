@@ -38,4 +38,6 @@ npx expo start                                              # luego abre la app 
 - Nivel cada 300 XP; el rango cambia cada 2 niveles
 - Racha: días seguidos jugando
 - Nada se borra hasta que vacías la papelera, y Android pide confirmación
+- En la papelera, toca un elemento para verlo en grande antes de devolverlo a la revisión
+- El botón de compartir abre el menú de Android (WhatsApp, Drive, Instagram…); KIOKU no se conecta a ninguna cuenta
 - Lo guardado no vuelve a salir, salvo que en Perfil elijas "Volver a revisar lo guardado"
