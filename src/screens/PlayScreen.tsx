@@ -5,7 +5,8 @@ import type { Game } from '../useGame';
 import { C, F, glow } from '../theme';
 import { fmtMB, levelOf, levelProgress } from '../game';
 import SwipeCard, { type SwipeCardHandle } from '../components/SwipeCard';
-import { IconCheck, IconMute, IconSound, IconTrash, IconUndo, IconUser, IconX } from '../components/Icons';
+import { IconCheck, IconMute, IconShare, IconSound, IconTrash, IconUndo, IconUser, IconX } from '../components/Icons';
+import { shareMedia } from '../media';
 
 const SPEEDS = [1, 1.5, 2, 3, 4];
 
@@ -33,6 +34,14 @@ export default function PlayScreen({ game, onOpenTrash, onOpenProfile, onFinish 
             style={[s.iconBtn, !game.canUndo && { opacity: 0.35 }]}
           >
             <IconUndo color={C.sub} size={20} />
+          </Pressable>
+          <Pressable
+            onPress={() => current && shareMedia(current)}
+            disabled={!current}
+            accessibilityLabel="Compartir esta foto o video"
+            style={[s.iconBtn, !current && { opacity: 0.35 }]}
+          >
+            <IconShare color={C.sub} size={20} />
           </Pressable>
           <Pressable onPress={onOpenProfile} accessibilityLabel="Abrir perfil y logros" style={s.iconBtn}>
             <IconUser color={C.sub} size={20} />

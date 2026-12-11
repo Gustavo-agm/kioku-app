@@ -1,6 +1,7 @@
 // Acceso a la galería de Android: leer fotos/videos, calcular tamaño y borrar.
 import * as MediaLibrary from 'expo-media-library/legacy';
 import { File } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
 import type { Media } from './store';
 
 export async function ensurePermission(): Promise<boolean> {
@@ -77,6 +78,26 @@ async function stillExisting(ids: string[]): Promise<string[]> {
     }),
   );
   return checks.filter((id): id is string => id !== null);
+}
+
+/** Abre el menú de compartir de Android (WhatsApp, Drive, Instagram…). La app no se conecta a nada: solo entrega el archivo. */
+export async function shareMedia(m: Media): Promise<void> {
+  if (!(await Sharing.isAvailableAsync())) return;
+  let uri = m.uri;
+  try {
+    const info = await MediaLibrary.getAssetInfoAsync(m.id);
+    if (info.localUri) uri = info.localUri;
+  } catch {
+    // si falla, se usa la ruta original
+  }
+  try {
+    await Sharing.shareAsync(uri, {
+      mimeType: m.type === 'video' ? 'video/*' : 'image/*',
+      dialogTitle: 'Compartir con…',
+    });
+  } catch {
+    // el usuario cerró el menú o la app destino rechazó el archivo
+  }
 }
 
 export function shuffle<T>(arr: T[]): T[] {

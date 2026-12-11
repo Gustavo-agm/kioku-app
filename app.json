@@ -45,7 +45,8 @@
             "video"
           ]
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "backgroundColor": "#07060B",
     "extra": {
