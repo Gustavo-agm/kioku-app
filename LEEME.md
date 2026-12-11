@@ -2,6 +2,9 @@
 
 App para Android (Expo SDK 58). Desliza a la izquierda para mandar a la papelera y a la derecha para guardar. Lo que guardas ya no vuelve a aparecer.
 
+## Descargar
+**[Descarga KIOKU v0.3 (APK)](https://github.com/Gustavo-agm/kioku-app/raw/main/descargas/KIOKU.apk)**: ábrelo en tu Android y permite instalar apps de origen desconocido.
+
 ## Requisitos en tu PC
 - Node.js 20 o más reciente (https://nodejs.org)
 - Una cuenta gratuita de Expo (https://expo.dev)
